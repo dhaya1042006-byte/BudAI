@@ -34,10 +34,12 @@ def clean_for_speech(text):
 SAMPLE_RATE = 16000
 WAKE_BLOCK_SIZE = 1280
 COMMAND_DURATION = 5
-WAKE_THRESHOLD = 0.65       # Increased threshold to prevent false wake word triggers
-MIN_TRIGGER_COUNT = 5        # Require sustained wake word detection
-SILENCE_RMS_THRESHOLD = 250  # Filter out silence/ambient noise before transcription
+WAKE_THRESHOLD = 0.60       # Wake word sensitivity threshold
+MIN_TRIGGER_COUNT = 4        # Require sustained wake word detection
+SILENCE_RMS_THRESHOLD = 250  # Filter out silence/ambient noise
 MAX_INACTIVE_TURNS = 2       # Auto-sleep after 2 quiet/invalid turns
+
+WAKE_WORDS = ["hey bud", "bud", "budai", "hey budai", "hey jarvis"]
 
 print("Loading wake-word model...")
 
@@ -59,7 +61,7 @@ print("\n================================")
 print("        🤖 BUD VOICE")
 print("================================")
 print("👂 Waiting for wake word...")
-print("Say: Hey Jarvis\n")
+print("Say: Hey Bud (or Hey Jarvis)\n")
 
 
 def is_audio_silent(audio, threshold=SILENCE_RMS_THRESHOLD):
@@ -175,7 +177,7 @@ while True:
             print("🤫 Silence detected.")
             consecutive_silent_turns += 1
             if consecutive_silent_turns >= MAX_INACTIVE_TURNS:
-                speak("Going to sleep. Say Hey Jarvis when you need me.")
+                speak("Going to sleep. Say Hey Bud when you need me.")
                 break
             else:
                 speak("I didn't hear anything.")
@@ -197,7 +199,7 @@ while True:
             print("🤫 Empty or unclear transcription.")
             consecutive_silent_turns += 1
             if consecutive_silent_turns >= MAX_INACTIVE_TURNS:
-                speak("Going to sleep. Say Hey Jarvis when you need me.")
+                speak("Going to sleep. Say Hey Bud when you need me.")
                 break
             else:
                 speak("I didn't catch that.")
