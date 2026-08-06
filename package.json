@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:backend": "tsx backend/server.ts",
+    "dev:voice": "voice\\venv\\Scripts\\python.exe voice/bud.py",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
