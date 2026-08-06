@@ -1,0 +1,770 @@
+/* ===================================
+   GLOBAL
+=================================== */
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+html,
+body,
+#root{
+  width:100%;
+  height:100%;
+}
+
+body{
+  background:#08101f;
+  color:white;
+  font-family:Arial, Helvetica, sans-serif;
+  overflow:hidden;
+}
+
+/* ===================================
+   APP
+=================================== */
+
+.app{
+  width:100%;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+  overflow:hidden;
+}
+
+/* ===================================
+   HEADER
+=================================== */
+
+.header-left{
+    display:flex;
+    align-items:center;
+    gap:15px;
+}
+
+.header-logo{
+    width:44px;
+    height:44px;
+    object-fit:contain;
+}
+
+.header h2{
+    color:#00E5FF;
+    font-size:34px;
+    margin:0;
+}
+
+/* ===================================
+   CONTENT
+=================================== */
+
+.content{
+
+  flex:1;
+
+  position:relative;
+
+  overflow:hidden;
+
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+/* ===================================
+   BACKGROUND
+=================================== */
+
+.background{
+
+  position:absolute;
+
+  inset:0;
+
+  pointer-events:none;
+
+  overflow:hidden;
+
+  z-index:0;
+}
+
+.grid{
+
+  position:absolute;
+
+  inset:0;
+
+  background-image:
+
+  linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
+
+  linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+
+  background-size:42px 42px;
+}
+
+.glow{
+
+  position:absolute;
+
+  width:500px;
+  height:500px;
+
+  border-radius:50%;
+
+  filter:blur(120px);
+
+  opacity:.18;
+}
+
+.glow1{
+
+  top:-150px;
+  left:40%;
+
+  background:#00ffff;
+}
+
+.glow2{
+
+  bottom:-180px;
+  right:-150px;
+
+  background:#0058ff;
+}
+
+/* ===================================
+   AI CORE
+=================================== */
+
+.ai-core{
+
+  position:absolute;
+
+  left:50%;
+  top:38%;
+
+  transform:translate(-50%,-50%);
+
+  display:flex;
+
+  flex-direction:column;
+
+  align-items:center;
+
+  z-index:1;
+
+  pointer-events:none;
+}
+
+.orb{
+  width:180px;
+  height:180px;
+
+  border-radius:50%;
+
+  background: radial-gradient(
+      circle at 35% 30%,
+      #23f0ff,
+      #0a9cff 60%,
+      #004cff
+  );
+
+  opacity:0.25;
+
+  box-shadow:
+      0 0 20px rgba(0,255,255,.25),
+      0 0 40px rgba(0,180,255,.18);
+
+  animation:pulse 4s ease-in-out infinite;
+}
+
+.orb-text{
+    margin-top:25px;
+    text-align:center;
+    user-select:none;
+    opacity:.25;
+}
+
+.orb-text h2{
+    color:#ffffff;
+    font-size:38px;
+    font-weight:700;
+    letter-spacing:2px;
+    margin-bottom:6px;
+}
+
+.orb-text p{
+    color:#94a3b8;
+    font-size:17px;
+}
+.core-label{
+
+  margin-top:22px;
+
+  text-align:center;
+  
+  opacity:.25;
+}
+
+.core-label h1{
+
+  font-size:42px;
+
+  color:white;
+}
+
+
+
+/* ===================================
+   ANIMATION
+=================================== */
+
+@keyframes pulse{
+
+  0%,100%{
+
+    transform:scale(.96);
+
+  }
+
+  50%{
+
+    transform:scale(1.05);
+
+  }
+
+}
+/* ===================================
+   CHAT WINDOW
+=================================== */
+
+.chat-window{
+
+  position:absolute;
+
+  top:120px;
+
+  left:50%;
+
+  transform:translateX(-50%);
+
+  width:min(900px,90vw);
+
+  height:calc(100vh - 240px);
+
+  overflow-y:auto;
+
+  padding:20px;
+
+  padding-bottom:120px;
+
+  z-index:10;
+
+  scroll-behavior:smooth;
+}
+
+.chat-window::-webkit-scrollbar{
+  width:8px;
+}
+
+.chat-window::-webkit-scrollbar-thumb{
+
+  background:#334155;
+
+  border-radius:10px;
+}
+
+/* ===================================
+   WELCOME
+=================================== */
+
+.welcome{
+
+  display:none;
+
+  flex-direction:column;
+
+  justify-content:center;
+
+  align-items:center;
+
+  text-align:center;
+
+  height:100%;
+}
+
+.welcome-logo{
+
+  font-size:70px;
+
+  margin-bottom:18px;
+}
+
+.welcome h1{
+
+  font-size:44px;
+
+  margin-bottom:12px;
+
+  color:white;
+}
+
+.welcome p{
+
+  font-size:20px;
+
+  color:#d1d5db;
+
+  margin-bottom:10px;
+}
+
+.welcome span{
+
+  color:#94a3b8;
+
+  font-size:15px;
+}
+
+/* ===================================
+   CHAT MESSAGES
+=================================== */
+
+.message{
+
+  max-width:78%;
+
+  padding:15px 18px;
+
+  margin:16px 0;
+
+  border-radius:18px;
+
+  animation:fadeIn .25s ease;
+}
+
+.message strong{
+
+  display:block;
+
+  margin-bottom:10px;
+
+  font-size:14px;
+
+  color:#9ca3af;
+}
+
+.message.user{
+
+  margin-left:auto;
+
+  background:#2563eb;
+
+  color:white;
+
+  border-bottom-right-radius:6px;
+}
+
+.message.ai{
+
+  margin-right:auto;
+
+  background:#182536;
+
+  color:white;
+
+  border-bottom-left-radius:6px;
+
+  border:1px solid rgba(255,255,255,.05);
+}
+
+.message-content{
+
+  line-height:1.7;
+
+  word-wrap:break-word;
+}
+
+.message-content p{
+
+  margin-bottom:10px;
+}
+
+.message-content p:last-child{
+
+  margin-bottom:0;
+}
+
+.message-content ul,
+.message-content ol{
+
+  padding-left:24px;
+
+  margin:12px 0;
+}
+
+.message-content li{
+
+  margin-bottom:6px;
+}
+
+/* ===================================
+   INPUT BAR
+=================================== */
+
+.input-bar{
+
+  position:absolute;
+
+  bottom:35px;
+
+  left:50%;
+
+  transform:translateX(-50%);
+
+  width:min(900px,90vw);
+
+  display:flex;
+
+  gap:15px;
+
+  z-index:10;
+}
+
+.input-bar input{
+
+  flex:1;
+
+  height:58px;
+
+  padding:0 22px;
+
+  border:none;
+
+  outline:none;
+
+  border-radius:30px;
+
+  background:#182536;
+
+  color:white;
+
+  font-size:16px;
+
+  transition:.2s;
+}
+
+.input-bar input:focus{
+
+  box-shadow:0 0 18px rgba(0,255,255,.2);
+}
+
+.input-bar button{
+
+  width:64px;
+
+  border:none;
+
+  border-radius:50%;
+
+  background:#00c8ff;
+
+  color:white;
+
+  font-size:24px;
+
+  cursor:pointer;
+
+  transition:.2s;
+}
+
+.input-bar button:hover{
+
+  transform:scale(1.08);
+
+  background:#00e5ff;
+}
+
+.input-bar button:disabled{
+
+  opacity:.4;
+
+  cursor:not-allowed;
+
+  transform:none;
+}
+
+/* ===================================
+   FADE
+=================================== */
+
+@keyframes fadeIn{
+
+  from{
+
+    opacity:0;
+
+    transform:translateY(10px);
+  }
+
+  to{
+
+    opacity:1;
+
+    transform:translateY(0);
+  }
+
+}
+/* ===================================
+   INLINE CODE
+=================================== */
+
+.inline-code{
+
+  padding:3px 7px;
+
+  border-radius:6px;
+
+  background:rgba(255,255,255,.08);
+
+  color:#7dd3fc;
+
+  font-family:Consolas,"Courier New",monospace;
+
+  font-size:.92em;
+}
+
+/* ===================================
+   CODE BLOCK
+=================================== */
+
+.code-container{
+
+  margin:18px 0;
+
+  border-radius:14px;
+
+  overflow:hidden;
+
+  background:#0f172a;
+
+  border:1px solid rgba(255,255,255,.08);
+
+  box-shadow:
+    0 10px 30px rgba(0,0,0,.35);
+}
+
+.code-header{
+
+  height:42px;
+
+  display:flex;
+
+  align-items:center;
+
+  justify-content:space-between;
+
+  padding:0 14px;
+
+  background:#111827;
+
+  border-bottom:1px solid rgba(255,255,255,.05);
+
+  color:#9ca3af;
+
+  font-size:13px;
+}
+
+.code-header button{
+
+  border:none;
+
+  background:#1f2937;
+
+  color:white;
+
+  padding:6px 12px;
+
+  border-radius:8px;
+
+  cursor:pointer;
+
+  transition:.2s;
+}
+
+.code-header button:hover{
+
+  background:#374151;
+}
+
+.code-container pre{
+
+  margin:0 !important;
+
+  overflow-x:auto;
+}
+
+/* ===================================
+   LINKS
+=================================== */
+
+.message-content a{
+
+  color:#38bdf8;
+
+  text-decoration:none;
+}
+
+.message-content a:hover{
+
+  text-decoration:underline;
+}
+
+/* ===================================
+   BLOCKQUOTE
+=================================== */
+
+.message-content blockquote{
+
+  margin:15px 0;
+
+  padding-left:18px;
+
+  border-left:4px solid #38bdf8;
+
+  color:#cbd5e1;
+
+  opacity:.9;
+}
+
+/* ===================================
+   TABLES
+=================================== */
+
+.message-content table{
+
+  width:100%;
+
+  border-collapse:collapse;
+
+  margin:18px 0;
+}
+
+.message-content th,
+.message-content td{
+
+  border:1px solid rgba(255,255,255,.08);
+
+  padding:10px;
+}
+
+.message-content th{
+
+  background:#111827;
+}
+
+/* ===================================
+   RESPONSIVE
+=================================== */
+
+@media(max-width:900px){
+
+  .header h2{
+
+    font-size:28px;
+  }
+
+  .orb{
+
+    width:140px;
+    height:140px;
+  }
+
+  .core-label h1{
+
+    font-size:34px;
+  }
+
+  .chat-window{
+
+    width:95vw;
+
+    height:340px;
+  }
+
+  .input-bar{
+
+    width:95vw;
+  }
+
+  .message{
+
+    max-width:90%;
+  }
+
+}
+
+@media(max-width:600px){
+
+  .header{
+
+    height:64px;
+  }
+
+  .header h2{
+
+    font-size:24px;
+  }
+
+  .welcome-logo{
+
+    font-size:55px;
+  }
+
+  .welcome h1{
+
+    font-size:32px;
+  }
+
+  .welcome p{
+
+    font-size:18px;
+  }
+
+  .core-label h1{
+
+    font-size:28px;
+  }
+
+  .input-bar input{
+
+    height:52px;
+
+    font-size:15px;
+  }
+
+  .input-bar button{
+
+    width:56px;
+  }
+
+}
+
+/* ===================================
+   SELECTION
+=================================== */
+
+::selection{
+
+  background:#00d4ff;
+
+  color:#08101f;
+}
+
+/* ===================================
+   GLASS EFFECT
+=================================== */
+
