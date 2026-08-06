@@ -73,19 +73,15 @@ def listen_for_wake_word():
 
     detected = False
     trigger_count = 0
-    buffer = np.array([], dtype=np.int16)
-    last_check_time = time.time()
+    audio_queue = []
 
     def callback(indata, frames, time_info, status):
 
-        nonlocal detected, trigger_count, buffer, last_check_time
-
-        if status:
-            print(status)
+        nonlocal detected, trigger_count
 
         audio = np.squeeze(indata.copy())
 
-        # 1. OpenWakeWord check (for hey_jarvis)
+        # 1. Fast OpenWakeWord check (< 1ms)
         prediction = wake_model.predict(audio)
         highest_score = max(prediction.values())
 
@@ -97,38 +93,8 @@ def listen_for_wake_word():
         else:
             trigger_count = 0
 
-        # 2. Phrase check for "Hey Bud" / "Bud" / "BudAI"
-        buffer = np.append(buffer, audio)
-        if len(buffer) > 24000:  # Keep last 1.5s
-            buffer = buffer[-24000:]
-
-        now = time.time()
-        if now - last_check_time > 0.8:
-            last_check_time = now
-            if not is_audio_silent(buffer, threshold=300):
-                try:
-                    with wave.open("wake.wav", "wb") as file:
-                        file.setnchannels(1)
-                        file.setsampwidth(2)
-                        file.setframerate(SAMPLE_RATE)
-                        file.writeframes(buffer.tobytes())
-
-                    segments, _ = whisper_model.transcribe("wake.wav", language="en")
-                    text = " ".join(s.text.strip().lower() for s in segments)
-
-                    text_clean = (
-                        text.replace(".", "")
-                        .replace(",", "")
-                        .replace("?", "")
-                        .replace("!", "")
-                        .strip()
-                    )
-
-                    if any(w in text_clean for w in WAKE_WORDS):
-                        print(f"\n🔥 Wake phrase detected: '{text_clean}'")
-                        detected = True
-                except Exception:
-                    pass
+        # Queue audio blocks for main-thread phrase checking
+        audio_queue.append(audio)
 
     with sd.InputStream(
         samplerate=SAMPLE_RATE,
@@ -137,10 +103,48 @@ def listen_for_wake_word():
         blocksize=WAKE_BLOCK_SIZE,
         callback=callback
     ):
+        last_check_time = time.time()
         while not detected:
-            time.sleep(0.05)
+            time.sleep(0.08)
+
+            now = time.time()
+            if now - last_check_time > 0.8:
+                last_check_time = now
+
+                if len(audio_queue) >= 10:
+                    recent_blocks = audio_queue[-20:]
+                    audio_chunk = np.concatenate(recent_blocks)
+                    # Keep queue size small to avoid memory accumulation
+                    audio_queue = audio_queue[-30:]
+
+                    if not is_audio_silent(audio_chunk, threshold=300):
+                        try:
+                            with wave.open("wake.wav", "wb") as file:
+                                file.setnchannels(1)
+                                file.setsampwidth(2)
+                                file.setframerate(SAMPLE_RATE)
+                                file.writeframes(audio_chunk.tobytes())
+
+                            segments, _ = whisper_model.transcribe("wake.wav", language="en")
+                            text = " ".join(s.text.strip().lower() for s in segments)
+
+                            text_clean = (
+                                text.replace(".", "")
+                                .replace(",", "")
+                                .replace("?", "")
+                                .replace("!", "")
+                                .strip()
+                            )
+
+                            if any(w in text_clean for w in WAKE_WORDS):
+                                print(f"\n🔥 Wake phrase detected: '{text_clean}'")
+                                detected = True
+                                break
+                        except Exception:
+                            pass
 
     return detected
+
 
 
 def record_command():
