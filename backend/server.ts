@@ -1,3 +1,4 @@
+import SystemControlService from "./services/systemControlService";
 import MemoryExtractor from "./services/memoryExtractor";
 import MemoryService from "./services/memoryService";
 import systemPrompt from "./prompts/systemPrompt";
@@ -63,6 +64,45 @@ app.post("/api/chat", async (req, res) => {
     }
 
     // =========================
+    // System Control Commands (Volume & Brightness)
+    // =========================
+
+    const volMatch = lower.match(/(?:set|change|turn)?\s*volume\s*(?:to|at)?\s*(\d{1,3})/);
+    if (volMatch) {
+      const level = parseInt(volMatch[1], 10);
+      const reply = await SystemControlService.setVolume(level);
+      return res.json({ reply });
+    }
+
+    if (["volume up", "increase volume", "turn up volume", "raise volume"].some((p) => lower.includes(p))) {
+      const reply = await SystemControlService.changeVolume(15);
+      return res.json({ reply });
+    }
+
+    if (["volume down", "decrease volume", "turn down volume", "lower volume"].some((p) => lower.includes(p))) {
+      const reply = await SystemControlService.changeVolume(-15);
+      return res.json({ reply });
+    }
+
+    const brightMatch = lower.match(/(?:set|change|turn)?\s*brightness\s*(?:to|at)?\s*(\d{1,3})/);
+    if (brightMatch) {
+      const level = parseInt(brightMatch[1], 10);
+      const reply = await SystemControlService.setBrightness(level);
+      return res.json({ reply });
+    }
+
+    if (["brightness up", "increase brightness", "turn up brightness", "brighter"].some((p) => lower.includes(p))) {
+      const reply = await SystemControlService.changeBrightness(15);
+      return res.json({ reply });
+    }
+
+    if (["brightness down", "decrease brightness", "turn down brightness", "dim screen", "dim display", "darker"].some((p) => lower.includes(p))) {
+      const reply = await SystemControlService.changeBrightness(-15);
+      return res.json({ reply });
+    }
+
+
+    // =========================
     // Automatic Memory Extraction
     // =========================
 
@@ -92,18 +132,38 @@ app.post("/api/chat", async (req, res) => {
       ],
     }));
 
-    // Gemini response comes next...
+    // Gemini response with fallback models
+    let reply = "";
+    let lastErrorMsg = "";
+    const modelsToTry = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.6-flash",
-      config: {
-        systemInstruction: systemPrompt,
-      },
-      contents: geminiConversation,
-    });
+    for (const modelName of modelsToTry) {
+      try {
+        const response = await ai.models.generateContent({
+          model: modelName,
+          config: {
+            systemInstruction: systemPrompt,
+          },
+          contents: geminiConversation,
+        });
+        if (response.text) {
+          reply = response.text;
+          break;
+        }
+      } catch (err: any) {
+        lastErrorMsg = err?.message || String(err);
+        console.warn(`Model ${modelName} attempt failed:`, lastErrorMsg);
+      }
+    }
 
-    const reply =
-      response.text || "Sorry bro, I couldn't generate a response.";
+    if (!reply) {
+      if (lastErrorMsg.includes("429") || lastErrorMsg.includes("RESOURCE_EXHAUSTED") || lastErrorMsg.includes("quota")) {
+        reply = "I reached my Gemini API rate limit for today. Please try again in a few minutes or update your API key in backend/.env.";
+      } else {
+        reply = "Sorry bro, I couldn't generate a response from Gemini right now.";
+      }
+    }
+
 
     // Save AI response
     conversation.push({
@@ -121,15 +181,17 @@ app.post("/api/chat", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Gemini error:", error);
+    console.error("Backend Chat error:", error);
 
     res.status(500).json({
+      reply: "Sorry bro, I encountered an internal backend error.",
       error:
         error instanceof Error
           ? error.message
           : "Failed to get response from Gemini",
     });
   }
+
 });
 
 app.listen(3001, () => {

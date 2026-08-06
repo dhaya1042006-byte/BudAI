@@ -1,3 +1,4 @@
+import sys
 import openwakeword
 from openwakeword.model import Model
 import sounddevice as sd
@@ -9,6 +10,10 @@ import time
 from tts.speaker import speak
 from backend import ask_backend
 import re
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
 
 def clean_for_speech(text):
 
@@ -29,7 +34,10 @@ def clean_for_speech(text):
 SAMPLE_RATE = 16000
 WAKE_BLOCK_SIZE = 1280
 COMMAND_DURATION = 5
-WAKE_THRESHOLD = 0.35
+WAKE_THRESHOLD = 0.65       # Increased threshold to prevent false wake word triggers
+MIN_TRIGGER_COUNT = 5        # Require sustained wake word detection
+SILENCE_RMS_THRESHOLD = 250  # Filter out silence/ambient noise before transcription
+MAX_INACTIVE_TURNS = 2       # Auto-sleep after 2 quiet/invalid turns
 
 print("Loading wake-word model...")
 
@@ -52,6 +60,11 @@ print("        🤖 BUD VOICE")
 print("================================")
 print("👂 Waiting for wake word...")
 print("Say: Hey Jarvis\n")
+
+
+def is_audio_silent(audio, threshold=SILENCE_RMS_THRESHOLD):
+    rms = np.sqrt(np.mean(audio.astype(np.float32)**2))
+    return rms < threshold
 
 
 def listen_for_wake_word():
@@ -78,7 +91,7 @@ def listen_for_wake_word():
         else:
             trigger_count = 0
 
-        if trigger_count >= 3:
+        if trigger_count >= MIN_TRIGGER_COUNT:
             detected = True
 
     with sd.InputStream(
@@ -130,6 +143,15 @@ def transcribe(audio):
         for segment in segments
     )
 
+    # Filter common whisper silence hallucinations
+    hallucinations = [
+        "subtitles by", "thank you for watching", "amara.org",
+        "you", "thanks for watching", "subscriber", "subscribe"
+    ]
+    lower_text = text.lower().strip()
+    if any(h in lower_text for h in hallucinations) and len(lower_text.split()) <= 4:
+        return ""
+
     return text
 
 
@@ -141,10 +163,23 @@ while True:
     print("\n🔥 WAKE WORD DETECTED!")
     speak("Yeah... How can I help you?")
 
+    consecutive_silent_turns = 0
+
     # Conversation mode
     while True:
 
         command_audio = record_command()
+
+        # Audio silence / energy check
+        if is_audio_silent(command_audio):
+            print("🤫 Silence detected.")
+            consecutive_silent_turns += 1
+            if consecutive_silent_turns >= MAX_INACTIVE_TURNS:
+                speak("Going to sleep. Say Hey Jarvis when you need me.")
+                break
+            else:
+                speak("I didn't hear anything.")
+                continue
 
         text = transcribe(command_audio)
 
@@ -157,10 +192,19 @@ while True:
                 .strip()
         )
 
-        # Nothing heard
+        # Nothing heard or hallucinated
         if text == "":
-            speak("I didn't catch that.")
-            continue
+            print("🤫 Empty or unclear transcription.")
+            consecutive_silent_turns += 1
+            if consecutive_silent_turns >= MAX_INACTIVE_TURNS:
+                speak("Going to sleep. Say Hey Jarvis when you need me.")
+                break
+            else:
+                speak("I didn't catch that.")
+                continue
+
+        # Reset silence counter on valid speech
+        consecutive_silent_turns = 0
 
         print(f"\n🗣️ You said: {text}")
 
@@ -187,4 +231,4 @@ while True:
 
         speak(response)
 
-        print("\n👂 Listening for follow-up...\n")
+        print("\n👂 Listening for follow-up...\n")
