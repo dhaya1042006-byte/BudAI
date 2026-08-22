@@ -13,14 +13,14 @@ start "BudAI Backend" /min cmd /c "npm run dev:backend"
 echo [2/3] Starting Web Dashboard (Port 5173)...
 start "BudAI Web UI" /min cmd /c "npm run dev"
 
-echo [3/3] Starting Voice Assistant (Hey Jarvis)...
+echo [3/3] Starting Voice Assistant (Hey Bud)...
 start "BudAI Voice Assistant" cmd /c "npm run dev:voice"
 
 echo.
 echo ===================================================
 echo  ✅ BudAI is running!
 echo  - Web Interface: http://localhost:5173
-echo  - Voice Wake Word: Say "Hey Jarvis"
+echo  - Voice Wake Word: Say "Hey Bud"
 echo ===================================================
 echo.
 timeout /t 5

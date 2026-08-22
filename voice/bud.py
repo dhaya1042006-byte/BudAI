@@ -34,19 +34,20 @@ def clean_for_speech(text):
 SAMPLE_RATE = 16000
 WAKE_BLOCK_SIZE = 1280
 COMMAND_DURATION = 5
-WAKE_THRESHOLD = 0.60       # Wake word sensitivity threshold
-MIN_TRIGGER_COUNT = 4        # Require sustained wake word detection
+WAKE_THRESHOLD = 0.35        # Sensitivity threshold for openwakeword models
+MIN_TRIGGER_COUNT = 2        # Require sustained wake word detection
 SILENCE_RMS_THRESHOLD = 250  # Filter out silence/ambient noise
+SPEECH_RMS_THRESHOLD = 300   # Speech detection threshold for 'hey bud' capture
 MAX_INACTIVE_TURNS = 2       # Auto-sleep after 2 quiet/invalid turns
 
-WAKE_WORDS = ["hey bud", "bud", "budai", "hey budai", "hey jarvis"]
+WAKE_WORDS = ["hey bud", "bud", "budai", "hey budai", "hey jarvis", "hi bud", "hey buddy"]
 
 print("Loading wake-word model...")
 
 openwakeword.utils.download_models()
 
 wake_model = Model(
-    wakeword_models=["hey_jarvis"]
+    wakeword_models=["hey_jarvis", "alexa"]
 )
 
 print("Loading Whisper...")
@@ -61,7 +62,7 @@ print("\n================================")
 print("        🤖 BUD VOICE")
 print("================================")
 print("👂 Waiting for wake word...")
-print("Say: Hey Bud (or Hey Jarvis)\n")
+print("Say: Hey Bud (or Bud, Hey Jarvis)\n")
 
 
 def is_audio_silent(audio, threshold=SILENCE_RMS_THRESHOLD):
@@ -69,32 +70,58 @@ def is_audio_silent(audio, threshold=SILENCE_RMS_THRESHOLD):
     return rms < threshold
 
 
+def transcribe_chunk(audio_data):
+    try:
+        with wave.open("wake.wav", "wb") as file:
+            file.setnchannels(1)
+            file.setsampwidth(2)
+            file.setframerate(SAMPLE_RATE)
+            file.writeframes(audio_data.tobytes())
+
+        segments, _ = whisper_model.transcribe("wake.wav", language="en")
+        text = " ".join(s.text.strip() for s in segments).lower()
+        return re.sub(r'[^\w\s]', '', text).strip()
+    except Exception:
+        return ""
+
+
 def listen_for_wake_word():
 
     detected = False
     trigger_count = 0
     audio_queue = []
+    current_speech = []
 
     def callback(indata, frames, time_info, status):
 
-        nonlocal detected, trigger_count
+        nonlocal detected, trigger_count, current_speech
+
+        if status:
+            print(status)
 
         audio = np.squeeze(indata.copy())
 
-        # 1. Fast OpenWakeWord check (< 1ms)
+        # Neural openwakeword check
         prediction = wake_model.predict(audio)
-        highest_score = max(prediction.values())
+        highest_score = max(prediction.values()) if prediction else 0
 
         if highest_score > WAKE_THRESHOLD:
             trigger_count += 1
-            if trigger_count >= MIN_TRIGGER_COUNT:
-                detected = True
-                return
         else:
             trigger_count = 0
 
-        # Queue audio blocks for main-thread phrase checking
-        audio_queue.append(audio)
+        if trigger_count >= MIN_TRIGGER_COUNT:
+            detected = True
+            return
+
+        # Voice energy check for "hey bud" transcription
+        rms = np.sqrt(np.mean(audio.astype(np.float32)**2))
+        if rms > SPEECH_RMS_THRESHOLD:
+            current_speech.append(audio)
+        else:
+            if len(current_speech) >= 6:  # ~0.5s or more of detected speech
+                audio_queue.append(np.concatenate(current_speech))
+                current_speech = []
 
     with sd.InputStream(
         samplerate=SAMPLE_RATE,
@@ -103,48 +130,17 @@ def listen_for_wake_word():
         blocksize=WAKE_BLOCK_SIZE,
         callback=callback
     ):
-        last_check_time = time.time()
         while not detected:
-            time.sleep(0.08)
-
-            now = time.time()
-            if now - last_check_time > 0.8:
-                last_check_time = now
-
-                if len(audio_queue) >= 10:
-                    recent_blocks = audio_queue[-20:]
-                    audio_chunk = np.concatenate(recent_blocks)
-                    # Keep queue size small to avoid memory accumulation
-                    audio_queue = audio_queue[-30:]
-
-                    if not is_audio_silent(audio_chunk, threshold=300):
-                        try:
-                            with wave.open("wake.wav", "wb") as file:
-                                file.setnchannels(1)
-                                file.setsampwidth(2)
-                                file.setframerate(SAMPLE_RATE)
-                                file.writeframes(audio_chunk.tobytes())
-
-                            segments, _ = whisper_model.transcribe("wake.wav", language="en")
-                            text = " ".join(s.text.strip().lower() for s in segments)
-
-                            text_clean = (
-                                text.replace(".", "")
-                                .replace(",", "")
-                                .replace("?", "")
-                                .replace("!", "")
-                                .strip()
-                            )
-
-                            if any(w in text_clean for w in WAKE_WORDS):
-                                print(f"\n🔥 Wake phrase detected: '{text_clean}'")
-                                detected = True
-                                break
-                        except Exception:
-                            pass
+            if audio_queue:
+                chunk = audio_queue.pop(0)
+                text = transcribe_chunk(chunk)
+                if text:
+                    if any(w in text for w in WAKE_WORDS) or "bud" in text or "jarvis" in text:
+                        detected = True
+                        break
+            time.sleep(0.05)
 
     return detected
-
 
 
 def record_command():
@@ -271,4 +267,4 @@ while True:
 
         speak(response)
 
-        print("\n👂 Listening for follow-up...\n")
+        print("\n👂 Listening for follow-up...\n")

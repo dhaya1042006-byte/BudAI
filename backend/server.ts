@@ -123,11 +123,11 @@ app.post("/api/chat", async (req, res) => {
     });
 
     // Convert BudAI memory format → Gemini format
-    const geminiConversation = conversation.map((msg: any) => ({
+    const geminiConversation = (conversation as Array<{ sender?: string; text?: string }>).map((msg) => ({
       role: msg.sender === "user" ? "user" : "model",
       parts: [
         {
-          text: msg.text,
+          text: msg.text || "",
         },
       ],
     }));
@@ -150,8 +150,8 @@ app.post("/api/chat", async (req, res) => {
           reply = response.text;
           break;
         }
-      } catch (err: any) {
-        lastErrorMsg = err?.message || String(err);
+      } catch (err: unknown) {
+        lastErrorMsg = err instanceof Error ? err.message : String(err);
         console.warn(`Model ${modelName} attempt failed:`, lastErrorMsg);
       }
     }

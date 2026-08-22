@@ -31,9 +31,16 @@ __pycache__/
 # Virtual environments
 venv/
 .venv/
+**/venv/
+
+# BudAI Runtime Data & Local Models
+backend/memory/conversation.json
+bud_llm/
 
 # Environment variables
 .env
 
 # Audio test files
 *.wav
+command.wav
+wake.wav

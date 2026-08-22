@@ -15,20 +15,20 @@ const files = {
 
 class Memory {
 
-  private static read(file: string) {
+  private static read<T>(file: string): T {
     return JSON.parse(fs.readFileSync(file, "utf8"));
   }
 
-  private static write(file: string, data: any) {
+  private static write(file: string, data: unknown) {
     fs.writeFileSync(file, JSON.stringify(data, null, 2));
   }
 
   // Conversation
   static getConversation() {
-    return this.read(files.conversation);
+    return this.read<unknown[]>(files.conversation);
   }
 
-  static saveConversation(data: any[]) {
+  static saveConversation(data: unknown[]) {
     this.write(files.conversation, data);
   }
 
@@ -38,28 +38,28 @@ class Memory {
 
   // Profile
   static getProfile() {
-    return this.read(files.profile);
+    return this.read<Record<string, unknown>>(files.profile);
   }
 
-  static saveProfile(data: any) {
+  static saveProfile(data: Record<string, unknown>) {
     this.write(files.profile, data);
   }
 
   // Preferences
   static getPreferences() {
-    return this.read(files.preferences);
+    return this.read<Record<string, unknown>>(files.preferences);
   }
 
-  static savePreferences(data: any) {
+  static savePreferences(data: Record<string, unknown>) {
     this.write(files.preferences, data);
   }
 
   // Projects
   static getProjects() {
-    return this.read(files.projects);
+    return this.read<unknown[]>(files.projects);
   }
 
-  static saveProjects(data: any[]) {
+  static saveProjects(data: unknown[]) {
     this.write(files.projects, data);
   }
 }
