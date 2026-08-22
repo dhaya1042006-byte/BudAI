@@ -1,10 +1,12 @@
+import sys
 import pyttsx3
 import re
 
-engine = pyttsx3.init()
-
-engine.setProperty("rate", 170)
-engine.setProperty("volume", 1.0)
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 
 
 def clean_for_speech(text: str):
@@ -26,9 +28,20 @@ def clean_for_speech(text: str):
 def speak(text):
 
     text = clean_for_speech(str(text))
+    if not text:
+        return
 
-    print(f"🔊 {text}")
+    try:
+        print(f"🔊 {text}")
+    except Exception:
+        print(f"[Bud]: {text}")
 
-    engine.stop()              # Clear previous speech
-    engine.say(text)
-    engine.runAndWait()
+    try:
+        engine = pyttsx3.init()
+        engine.setProperty("rate", 170)
+        engine.setProperty("volume", 1.0)
+        engine.say(text)
+        engine.runAndWait()
+        engine.stop()
+    except Exception as e:
+        print(f"TTS Error: {e}")
